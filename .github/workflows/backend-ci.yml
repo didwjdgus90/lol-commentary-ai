@@ -54,3 +54,29 @@ jobs:
 
       - name: Test with coverage
         run: uv run pytest --cov=lol_commentary_backend --cov-report=term-missing
+
+  backend-docker:
+    name: Backend Docker
+    runs-on: ubuntu-latest
+    needs: backend-quality
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Build FastAPI image
+        run: docker build -t lol-backend:ci backend
+      - name: Check container liveness
+        run: |
+          docker run -d --name api -p 127.0.0.1:8000:8000 lol-backend:ci
+          for attempt in {1..20}; do
+            if body=$(curl -fsS --max-time 2 http://127.0.0.1:8000/health/live) &&
+              jq -e '.status == "ok"' <<< "$body" >/dev/null; then
+              echo "GET /health/live: $body"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs api
+          exit 1
+      - name: Remove test container
+        if: always()
+        run: docker rm -f api || true
