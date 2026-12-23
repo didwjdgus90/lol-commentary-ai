@@ -1,0 +1,10 @@
+# Only send the locked project and its sources to the builder.
+**
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+!src/**
+**/__pycache__/
+**/*.py[cod]
+**/.env*
